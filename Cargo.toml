@@ -3,12 +3,12 @@ name = "drl-intersection"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-description = "Grand Beaver Auto: NEON GRIDLOCK - a top-down neon city game whose traffic lights are run by a DRL policy (Burn + macroquad)"
+description = "Grand Beaver Auto - a top-down beaver-town game whose traffic lights are run by a DRL policy (Burn + macroquad)"
 repository = "https://github.com/RunBerserk/grand-beaver-auto"
 readme = "README.md"
 keywords = ["game", "reinforcement-learning", "burn", "macroquad", "traffic"]
 categories = ["games", "science"]
-default-run = "neon-gridlock"
+default-run = "grand-beaver-auto"
 
 [dependencies]
 burn = { version = "0.21", default-features = false, features = ["std", "ndarray", "autodiff"] }
@@ -20,7 +20,7 @@ name = "drl-intersection"
 path = "src/main.rs"
 
 [[bin]]
-name = "neon-gridlock"
+name = "grand-beaver-auto"
 path = "src/game/main.rs"
 
 [[bin]]

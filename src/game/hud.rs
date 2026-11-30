@@ -290,8 +290,9 @@ pub fn draw_title(time: f32, policy: bool) {
     let sh = virtual_size().y;
     draw_rectangle(0.0, 0.0, sw, sh, Color::new(0.02, 0.02, 0.05, 0.78));
     let glow = (time * 2.0).sin() * 0.15 + 0.85;
-    centered("NEON GRIDLOCK", sh * 0.3, 100.0, with_alpha(NEON_PINK, glow));
-    centered("a city where every traffic light is run by a neural net", sh * 0.3 + 44.0, 26.0, NEON_CYAN);
+    centered("GRAND BEAVER AUTO", sh * 0.27, 96.0, with_alpha(Color::new(0.95, 0.7, 0.35, 1.0), glow));
+    centered("Lodgeville, where every traffic light is run by a neural net", sh * 0.27 + 42.0, 24.0, NEON_CYAN);
+    centered("MINIHACKATHON EDITION  -  sponsored by Anthropic", sh * 0.27 + 72.0, 20.0, Color::new(0.8, 0.47, 0.36, 1.0));
     let lines = [
         "WASD / arrows   drive or walk",
         "SPACE   handbrake (drift!)        SHIFT   sprint",

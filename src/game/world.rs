@@ -198,7 +198,7 @@ impl Game {
             game.pickups.push((p, v));
         }
         game.new_offer();
-        game.banner = Some(("WELCOME TO NEON GRIDLOCK".into(), NEON_CYAN, 3.0));
+        game.banner = Some(("WELCOME TO LODGEVILLE".into(), NEON_CYAN, 3.0));
         game
     }
 
@@ -941,7 +941,7 @@ impl Game {
                 continue;
             }
             let to = near - p;
-            let mut v = Vehicle::new(Model::Police, p, to.y.atan2(to.x), Color::new(0.1, 0.12, 0.2, 1.0), Ctrl::Cop(CopAi::default()));
+            let mut v = Vehicle::new(Model::Police, p, to.y.atan2(to.x), Color::new(0.16, 0.3, 0.2, 1.0), Ctrl::Cop(CopAi::default()));
             v.vel = v.forward() * 150.0;
             self.vehicles.push(v);
             return;
@@ -1066,7 +1066,7 @@ impl Game {
         let target = self.player_pos() + self.player_vel() * 0.45;
         self.cam = self.cam.lerp(target, (5.0 * dt).min(1.0));
         let speed = self.player_vel().length();
-        let want = 1.15 - (speed / 520.0).min(1.0) * 0.4;
+        let want = 1.4 - (speed / 520.0).min(1.0) * 0.5;
         self.zoom += (want - self.zoom) * (2.0 * dt).min(1.0);
     }
 }

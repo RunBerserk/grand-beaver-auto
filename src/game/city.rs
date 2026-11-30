@@ -191,11 +191,16 @@ pub enum BlockKind {
 pub struct Building {
     pub rect: Rect,
     pub height: f32,
+    /// Shingle / plank roof color.
     pub roof: Color,
-    pub neon: Color,
-    /// Small rooftop boxes (relative to rect origin).
+    /// Log wall color.
+    pub wall: Color,
+    /// Stone chimney (relative to rect origin), if any.
     pub details: Vec<Rect>,
+    /// Painted shop sign on the roof.
     pub sign: bool,
+    /// Carries a sponsor billboard on its roof.
+    pub sponsor: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -211,14 +216,45 @@ pub struct City {
     pub lot_spots: Vec<(Vec2, f32)>,
 }
 
-const NEONS: [Color; 6] = [
-    Color::new(1.0, 0.18, 0.62, 1.0),
-    Color::new(0.1, 0.95, 1.0, 1.0),
-    Color::new(0.68, 0.32, 1.0, 1.0),
-    Color::new(1.0, 0.74, 0.12, 1.0),
-    Color::new(0.25, 1.0, 0.5, 1.0),
-    Color::new(1.0, 0.35, 0.2, 1.0),
+const ROOFS: [Color; 6] = [
+    Color::new(0.45, 0.24, 0.14, 1.0), // cedar shingles
+    Color::new(0.36, 0.27, 0.2, 1.0),  // weathered planks
+    Color::new(0.55, 0.33, 0.17, 1.0), // fresh pine
+    Color::new(0.3, 0.33, 0.22, 1.0),  // mossy
+    Color::new(0.5, 0.2, 0.14, 1.0),   // red-stained
+    Color::new(0.28, 0.2, 0.15, 1.0),  // dark walnut
 ];
+
+const WALLS: [Color; 4] = [
+    Color::new(0.5, 0.33, 0.19, 1.0),
+    Color::new(0.42, 0.27, 0.16, 1.0),
+    Color::new(0.58, 0.42, 0.26, 1.0),
+    Color::new(0.36, 0.24, 0.15, 1.0),
+];
+
+/// Mark the biggest, well-spread buildings as sponsor billboard roofs.
+fn pick_sponsors(buildings: &mut [Building]) {
+    let mut order: Vec<usize> = (0..buildings.len()).collect();
+    order.sort_by(|&a, &b| {
+        let area = |i: usize| buildings[i].rect.w * buildings[i].rect.h;
+        area(b).total_cmp(&area(a))
+    });
+    let mut chosen: Vec<Vec2> = Vec::new();
+    for i in order {
+        let c = buildings[i].rect.center();
+        if buildings[i].rect.w < 110.0 || buildings[i].rect.h < 70.0 {
+            continue;
+        }
+        if chosen.iter().all(|p| (*p - c).length() > 650.0) {
+            buildings[i].sponsor = true;
+            buildings[i].sign = false;
+            chosen.push(c);
+        }
+        if chosen.len() >= 10 {
+            break;
+        }
+    }
+}
 
 impl City {
     pub fn generate(rng: &mut impl Rng) -> Self {
@@ -261,6 +297,11 @@ impl City {
                                 rng.random_range(inner.x + 16.0..inner.right() - 16.0),
                                 rng.random_range(inner.y + 16.0..inner.bottom() - 16.0),
                             );
+                            // Keep the pond in the middle clear.
+                            let d = p - inner.center();
+                            if (d.x / 70.0).powi(2) + (d.y / 55.0).powi(2) < 1.0 {
+                                continue;
+                            }
                             trees.push((p, rng.random_range(10.0..20.0)));
                         }
                     }
@@ -283,6 +324,7 @@ impl City {
             }
         }
 
+        pick_sponsors(&mut buildings);
         Self {
             blocks,
             buildings,
@@ -395,31 +437,24 @@ fn split_buildings(rect: Rect, rng: &mut impl Rng, out: &mut Vec<Building>, dept
         }
         return;
     }
-    let shade = rng.random_range(0.09..0.2);
-    let tint = rng.random_range(0..3);
-    let roof = match tint {
-        0 => Color::new(shade, shade * 0.9, shade * 1.5, 1.0),
-        1 => Color::new(shade * 0.85, shade * 1.25, shade * 1.35, 1.0),
-        _ => Color::new(shade * 1.3, shade, shade * 1.2, 1.0),
-    };
     let mut details = Vec::new();
-    for _ in 0..rng.random_range(0..4) {
-        let w = rng.random_range(10.0..26.0_f32).min(rect.w * 0.4);
-        let h = rng.random_range(10.0..26.0_f32).min(rect.h * 0.4);
+    if rng.random_bool(0.6) && rect.w > 40.0 && rect.h > 40.0 {
+        let c = rng.random_range(9.0..14.0_f32);
         details.push(Rect::new(
-            rng.random_range(6.0..(rect.w - w - 6.0).max(6.5)),
-            rng.random_range(6.0..(rect.h - h - 6.0).max(6.5)),
-            w,
-            h,
+            rng.random_range(8.0..(rect.w - c - 8.0).max(8.5)),
+            rng.random_range(8.0..(rect.h - c - 8.0).max(8.5)),
+            c,
+            c,
         ));
     }
     out.push(Building {
         rect,
-        height: rng.random_range(0.4..1.4),
-        roof,
-        neon: NEONS[rng.random_range(0..NEONS.len())],
+        height: rng.random_range(0.35..1.1),
+        roof: ROOFS[rng.random_range(0..ROOFS.len())],
+        wall: WALLS[rng.random_range(0..WALLS.len())],
         details,
-        sign: rng.random_bool(0.35),
+        sign: rng.random_bool(0.3),
+        sponsor: false,
     });
 }
 

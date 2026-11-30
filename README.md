@@ -1,13 +1,15 @@
-# Grand Beaver Auto: NEON GRIDLOCK
+# Grand Beaver Auto
 
 [![CI](https://github.com/RunBerserk/grand-beaver-auto/actions/workflows/ci.yml/badge.svg)](https://github.com/RunBerserk/grand-beaver-auto/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-pink.svg)](LICENSE)
 
-A top-down neon city sandbox written in Rust where **every traffic light is run by a neural network**. The network is a deep-reinforcement-learning policy trained in this repo with [Burn](https://burn.dev/). You drive, steal cars, run courier jobs and dodge the police, while the AI keeps traffic flowing (or jams it, depending on how you drive).
+A top-down beaver-town sandbox written in Rust where **every traffic light is run by a neural network**. The network is a deep-reinforcement-learning policy trained in this repo with [Burn](https://burn.dev/). Welcome to **Lodgeville**: log cabins, dirt roads and boardwalks, beaver lodges in the park ponds, and log cars rolling on stone wheels. You play a hard-hat beaver who drives, steals cars, runs courier jobs and dodges the Rangers, while the AI keeps traffic flowing (or jams it, depending on how you drive).
 
-Built at a hackathon on top of [drl-intersection](https://github.com/RunBerserk/drl-intersection), a single-intersection DRL demo, which is still included here.
+Made for a **minihackathon sponsored by [Anthropic](https://www.anthropic.com/)**. Look for the sponsor billboards on the biggest rooftops in town.
 
-![Neon Gridlock](assets/neon-gridlock.png)
+Built on top of [drl-intersection](https://github.com/RunBerserk/drl-intersection), a single-intersection DRL demo, which is still included here.
+
+![Grand Beaver Auto](assets/screenshot.png)
 
 ## Quick start
 
@@ -51,7 +53,9 @@ Press **F1** in game for the full list.
 - **Heat (0–5 stars)**: running reds, carjacking, hitting people or ramming cops raises heat, and more if a cop sees it. Cruisers hunt you across the grid. Break line of sight to cool off. Sit still next to a cop and you get **CUFFED**; lose all your health and you're **FLATLINED**.
 - **Money**: courier jobs (yellow marker → pink drop, timed), cash pickups, green-wave combos (cross green lights at speed), near misses and drifts.
 - **Sound**: everything is synthesized at startup, with no asset files. That covers a speed-crossfaded engine, police siren with distance falloff, tire squeal, crashes, explosions, horns, UI jingles and a looping synthwave track.
-- **Cars**: Pebble, Cruiser, Cab, Hauler, Volt GT and the police Interceptor. They take damage, smoke, burn and explode. Parking lots hold unattended cars.
+- **Log cars**: Twig, Oak Cruiser, Cab-in, Raft Hauler (three lashed logs), Birch Rocket (with a leaf spoiler) and the Ranger cruiser. Each rolls on stone wheels with a beaver at the wheel. They take damage, smoke, burn and explode. Clearings hold unattended cars.
+- **Beavers** waddle along the boardwalks in colored vests, tails wagging, and dive out of the way of speeding logs.
+- **Sponsor billboards**: drop an official logo PNG at `assets/sponsor_logo.png` and it replaces the plain "ANTHROPIC" wordmark on the rooftop boards. Logo files are not included; get them from the sponsor and follow its brand guidelines.
 
 Game code lives in `src/game/` (`audio`, `city`, `lights`, `vehicle`, `peds`, `world`, `render`, `hud`, `fx`).
 
@@ -81,7 +85,7 @@ Binaries:
 
 | Command | Binary | Role |
 |---------|--------|------|
-| `cargo run` | `neon-gridlock` (default) | the game |
+| `cargo run` | `grand-beaver-auto` (default) | the game |
 | `cargo run --bin drl-intersection` | `drl-intersection` | single-intersection macroquad demo |
 | `cargo run --release --bin train` | `train` | headless training |
 
@@ -152,7 +156,7 @@ src/
   demo.rs           # fixed-timestep demo loop
   input.rs          # keys
   viz.rs            # map + cars + lights (render-only)
-  game/             # NEON GRIDLOCK game binary (city, lights, traffic, police, HUD)
+  game/             # Grand Beaver Auto game binary (city, lights, traffic, police, HUD, audio)
 docs/status/        # Kanban (status.md / done.md / notes.md)
 assets/             # README screenshots
 artifacts/          # trained policy (policy.mpk is committed)

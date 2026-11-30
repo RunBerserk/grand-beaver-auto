@@ -1,4 +1,4 @@
-//! NEON GRIDLOCK: a top-down neon city sandbox. Every traffic light is driven by the
+//! GRAND BEAVER AUTO: a top-down beaver-town sandbox. Every traffic light is driven by the
 //! DRL policy trained in this crate (`cargo run --release --bin train`).
 
 mod audio;
@@ -19,7 +19,7 @@ use world::{Controls, Game};
 
 fn window_conf() -> Conf {
     Conf {
-        window_title: "Neon Gridlock".to_owned(),
+        window_title: "Grand Beaver Auto".to_owned(),
         window_width: 1280,
         window_height: 800,
         high_dpi: true,
@@ -65,6 +65,10 @@ async fn main() {
     if let Some(h) = std::env::var("NG_HEAT").ok().and_then(|s| s.parse::<f32>().ok()) {
         game.heat = h;
         game.show_ai = true;
+    }
+    // Optional official sponsor logo for the rooftop billboards (falls back to a wordmark).
+    if let Ok(tex) = load_texture("assets/sponsor_logo.png").await {
+        render::set_sponsor_logo(tex);
     }
     let mut audio = Audio::new().await;
     if debug.shot.is_some() || std::env::var("NG_MUTE").is_ok() {

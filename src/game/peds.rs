@@ -22,9 +22,18 @@ pub struct Ped {
     pub dir: f32,
     pub speed: f32,
     pub state: PedState,
+    /// Vest color.
     pub shirt: Color,
+    pub fur: Color,
     pub step: f32,
 }
+
+const FURS: [Color; 4] = [
+    Color::new(0.47, 0.3, 0.17, 1.0),
+    Color::new(0.38, 0.24, 0.14, 1.0),
+    Color::new(0.55, 0.37, 0.22, 1.0),
+    Color::new(0.3, 0.2, 0.13, 1.0),
+];
 
 const SHIRTS: [Color; 7] = [
     Color::new(0.9, 0.3, 0.4, 1.0),
@@ -93,6 +102,7 @@ impl Ped {
             speed: rng.random_range(28.0..48.0),
             state: PedState::Walk,
             shirt: SHIRTS[rng.random_range(0..SHIRTS.len())],
+            fur: FURS[rng.random_range(0..FURS.len())],
             step: rng.random_range(0.0..6.0),
         }
     }

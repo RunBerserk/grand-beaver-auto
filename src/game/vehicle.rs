@@ -31,12 +31,12 @@ pub struct Spec {
 impl Model {
     pub fn spec(self) -> Spec {
         match self {
-            Model::Compact => Spec { len: 30.0, wid: 16.0, accel: 300.0, max_speed: 330.0, grip: 7.0, turn: 3.2, mass: 0.8, health: 80.0, name: "Pebble" },
-            Model::Sedan => Spec { len: 36.0, wid: 18.0, accel: 320.0, max_speed: 380.0, grip: 7.5, turn: 2.9, mass: 1.0, health: 100.0, name: "Cruiser" },
-            Model::Taxi => Spec { len: 36.0, wid: 18.0, accel: 330.0, max_speed: 390.0, grip: 7.5, turn: 2.9, mass: 1.0, health: 110.0, name: "Cab" },
-            Model::Van => Spec { len: 44.0, wid: 21.0, accel: 230.0, max_speed: 300.0, grip: 6.5, turn: 2.3, mass: 1.7, health: 170.0, name: "Hauler" },
-            Model::Sports => Spec { len: 36.0, wid: 18.0, accel: 470.0, max_speed: 540.0, grip: 8.5, turn: 3.3, mass: 0.95, health: 90.0, name: "Volt GT" },
-            Model::Police => Spec { len: 38.0, wid: 19.0, accel: 420.0, max_speed: 470.0, grip: 8.0, turn: 3.1, mass: 1.25, health: 150.0, name: "Interceptor" },
+            Model::Compact => Spec { len: 30.0, wid: 16.0, accel: 300.0, max_speed: 330.0, grip: 7.0, turn: 3.2, mass: 0.8, health: 80.0, name: "Twig" },
+            Model::Sedan => Spec { len: 36.0, wid: 18.0, accel: 320.0, max_speed: 380.0, grip: 7.5, turn: 2.9, mass: 1.0, health: 100.0, name: "Oak Cruiser" },
+            Model::Taxi => Spec { len: 36.0, wid: 18.0, accel: 330.0, max_speed: 390.0, grip: 7.5, turn: 2.9, mass: 1.0, health: 110.0, name: "Cab-in" },
+            Model::Van => Spec { len: 44.0, wid: 21.0, accel: 230.0, max_speed: 300.0, grip: 6.5, turn: 2.3, mass: 1.7, health: 170.0, name: "Raft Hauler" },
+            Model::Sports => Spec { len: 36.0, wid: 18.0, accel: 470.0, max_speed: 540.0, grip: 8.5, turn: 3.3, mass: 0.95, health: 90.0, name: "Birch Rocket" },
+            Model::Police => Spec { len: 38.0, wid: 19.0, accel: 420.0, max_speed: 470.0, grip: 8.0, turn: 3.1, mass: 1.25, health: 150.0, name: "Ranger" },
         }
     }
 
@@ -117,17 +117,16 @@ pub struct Vehicle {
     pub stalled: f32,
 }
 
-pub const CIV_COLORS: [Color; 10] = [
-    Color::new(0.85, 0.85, 0.88, 1.0),
-    Color::new(0.16, 0.17, 0.2, 1.0),
-    Color::new(0.75, 0.12, 0.16, 1.0),
-    Color::new(0.15, 0.35, 0.75, 1.0),
-    Color::new(0.2, 0.55, 0.42, 1.0),
-    Color::new(0.55, 0.55, 0.6, 1.0),
-    Color::new(0.85, 0.5, 0.15, 1.0),
-    Color::new(0.45, 0.2, 0.55, 1.0),
-    Color::new(0.1, 0.55, 0.65, 1.0),
-    Color::new(0.6, 0.45, 0.3, 1.0),
+/// Bark tones for log cars.
+pub const CIV_COLORS: [Color; 8] = [
+    Color::new(0.55, 0.36, 0.2, 1.0),  // oak
+    Color::new(0.36, 0.22, 0.12, 1.0), // walnut
+    Color::new(0.62, 0.32, 0.18, 1.0), // cedar
+    Color::new(0.7, 0.52, 0.3, 1.0),   // pine
+    Color::new(0.5, 0.45, 0.38, 1.0),  // driftwood
+    Color::new(0.55, 0.22, 0.15, 1.0), // cherry
+    Color::new(0.38, 0.4, 0.22, 1.0),  // mossy
+    Color::new(0.45, 0.3, 0.22, 1.0),  // spruce
 ];
 
 impl Vehicle {

@@ -55,3 +55,4 @@
 - [x] 5. Courier jobs, cash pickups, green-wave combo, near-miss and drift bonuses, signal hack (Q), EMP (E), AI vision overlay (Tab)
 - [x] 6. HUD (cash, stars, health, job timer, abilities, minimap with live signal states), title + pause screens, DPI-independent canvas
 - [x] 7. Procedural audio (`src/game/audio.rs`): engine/siren/skid loops, 18 one-shot SFX, synthwave music; F1 controls screen, M/N music & mute
+- [x] 8. Beaver reskin ("Grand Beaver Auto"): log cars with stone wheels and beaver drivers, beaver pedestrians, log cabins with gabled roofs, dirt roads, boardwalks, pond lodges; sponsor rooftop billboards (optional `assets/sponsor_logo.png`)

@@ -3,9 +3,12 @@
 
 mod audio;
 mod city;
+mod debug;
 mod fx;
 mod hud;
+mod input;
 mod lights;
+mod palette;
 mod peds;
 mod render;
 mod vehicle;
@@ -14,8 +17,13 @@ mod world;
 use macroquad::prelude::*;
 
 use audio::Audio;
-use vehicle::Ctrl;
-use world::{Controls, Game};
+use debug::Debug;
+use input::Controls;
+use world::Game;
+
+/// Sounds further than this from the camera are inaudible.
+const HEARING_RANGE: f32 = 900.0;
+const SIREN_RANGE: f32 = 1000.0;
 
 fn window_conf() -> Conf {
     Conf {
@@ -27,55 +35,38 @@ fn window_conf() -> Conf {
     }
 }
 
-#[derive(PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Screen {
     Title,
     Play,
     Pause,
 }
 
-/// Debug hooks for headless screenshots: `NG_SHOT=out.png NG_SHOT_FRAMES=240 NG_AUTODRIVE=1`.
-struct Debug {
-    shot: Option<String>,
-    frames: u32,
-    autodrive: bool,
-}
-
-impl Debug {
-    fn from_env() -> Self {
-        Self {
-            shot: std::env::var("NG_SHOT").ok(),
-            frames: std::env::var("NG_SHOT_FRAMES")
-                .ok()
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(240),
-            autodrive: std::env::var("NG_AUTODRIVE").is_ok(),
-        }
-    }
-}
-
 #[macroquad::main(window_conf)]
 async fn main() {
     let debug = Debug::from_env();
-    let seed = std::env::var("NG_SEED")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(7);
-    let mut game = Game::new(seed);
-    if let Some(h) = std::env::var("NG_HEAT").ok().and_then(|s| s.parse::<f32>().ok()) {
-        game.heat = h;
-        game.show_ai = true;
-    }
-    // Optional official sponsor logo for the rooftop billboards (falls back to a wordmark).
+    let new_game = || {
+        let mut game = Game::new(debug.seed);
+        debug.prepare(&mut game);
+        game
+    };
+    let mut game = new_game();
+
+    // Sponsor logo for the rooftop billboards (falls back to a wordmark when missing).
     if let Ok(tex) = load_texture("assets/sponsor_logo.png").await {
         render::set_sponsor_logo(tex);
     }
     let mut audio = Audio::new().await;
-    if debug.shot.is_some() || std::env::var("NG_MUTE").is_ok() {
+    if debug.headless() || debug.mute {
         audio.toggle_mute();
     }
-    let mut screen = if debug.shot.is_some() { Screen::Play } else { Screen::Title };
-    let mut help = std::env::var("NG_HELP").is_ok();
+
+    let mut screen = if debug.headless() {
+        Screen::Play
+    } else {
+        Screen::Title
+    };
+    let mut help = debug.help;
     let mut frame: u32 = 0;
     let mut title_time = 0.0_f32;
 
@@ -83,8 +74,9 @@ async fn main() {
         let dt = get_frame_time().min(1.0 / 30.0);
         frame += 1;
 
-        // Global keys: F1 help (freezes the game), M music, N mute everything.
-        if is_key_pressed(KeyCode::F1) || (help && is_key_pressed(KeyCode::Escape)) {
+        // Global keys: F1 help (freezes the game; Esc also closes it), M music, N mute.
+        let toggle_help = is_key_pressed(KeyCode::F1) || (help && is_key_pressed(KeyCode::Escape));
+        if toggle_help {
             help = !help;
         }
         if is_key_pressed(KeyCode::M) {
@@ -94,123 +86,91 @@ async fn main() {
             audio.toggle_mute();
         }
 
-        if help {
-            render::draw_world(&game);
-            if screen != Screen::Title {
-                hud::draw_hud(&game);
+        // Skip screen input on the frame help closes, so its Esc doesn't also pause / quit.
+        if !help && !toggle_help {
+            let view = render::virtual_size() * 0.5;
+            match screen {
+                Screen::Title => {
+                    title_time += dt;
+                    game.update(dt, &Controls::default(), view);
+                    game.sounds.clear();
+                    if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
+                        game = new_game();
+                        screen = Screen::Play;
+                    } else if is_key_pressed(KeyCode::Escape) {
+                        break;
+                    }
+                }
+                Screen::Play => {
+                    let mut controls = Controls::read();
+                    debug.autodrive(&game, frame, &mut controls);
+                    game.update(dt, &controls, view);
+                    play_sounds(&mut game, &mut audio, &controls);
+                    if is_key_pressed(KeyCode::P) || is_key_pressed(KeyCode::Escape) {
+                        screen = Screen::Pause;
+                    }
+                }
+                Screen::Pause => {
+                    if is_key_pressed(KeyCode::P) {
+                        screen = Screen::Play;
+                    } else if is_key_pressed(KeyCode::Escape) {
+                        break;
+                    }
+                }
             }
-            hud::draw_help(audio.music_on, audio.muted);
+        }
+        if help || screen != Screen::Play {
             audio.silence_loops();
-            if let Some(path) = &debug.shot
-                && frame == debug.frames
-            {
-                get_screen_data().export_png(path);
-                break;
-            }
-            next_frame().await;
-            continue;
         }
 
-        match screen {
-            Screen::Title => {
-                title_time += dt;
-                game.update(dt, &Controls::default());
-                game.sfx.clear();
-                audio.silence_loops();
-                render::draw_world(&game);
-                hud::draw_title(title_time, game.lights.policy_loaded());
-                if is_key_pressed(KeyCode::Enter) || is_key_pressed(KeyCode::Space) {
-                    game = Game::new(seed);
-                    screen = Screen::Play;
-                }
-                if is_key_pressed(KeyCode::Escape) {
-                    break;
-                }
-            }
-            Screen::Play => {
-                let mut ctl = Controls::read();
-                if debug.autodrive {
-                    autodrive(&game, frame, &mut ctl);
-                }
-                game.update(dt, &ctl);
-                play_sounds(&mut game, &mut audio, &ctl);
-                render::draw_world(&game);
-                hud::draw_hud(&game);
-                if is_key_pressed(KeyCode::P) || is_key_pressed(KeyCode::Escape) {
-                    screen = Screen::Pause;
-                }
-            }
-            Screen::Pause => {
-                audio.silence_loops();
-                render::draw_world(&game);
-                hud::draw_hud(&game);
-                hud::draw_pause();
-                if is_key_pressed(KeyCode::P) {
-                    screen = Screen::Play;
-                } else if is_key_pressed(KeyCode::Escape) {
-                    break;
-                }
-            }
-        }
-
-        if let Some(path) = &debug.shot
-            && frame == debug.frames
-        {
-            get_screen_data().export_png(path);
+        draw(&game, screen, help, title_time, &audio);
+        if debug.capture(frame) {
             break;
         }
         next_frame().await;
     }
 }
 
-/// Drain the frame's sound events (attenuated by distance to the camera) and drive the loops.
-fn play_sounds(game: &mut Game, audio: &mut Audio, ctl: &Controls) {
-    let cam = game.cam;
-    for (kind, pos) in game.sfx.drain(..) {
-        let dist = (pos - cam).length();
-        let volume = (1.0 - dist / 900.0).clamp(0.0, 1.0);
-        audio.play(kind, volume * 0.8);
+fn draw(game: &Game, screen: Screen, help: bool, title_time: f32, audio: &Audio) {
+    render::draw_world(game);
+    match screen {
+        Screen::Title => hud::draw_title(title_time, game.lights.policy_loaded()),
+        Screen::Play => hud::draw_hud(game),
+        Screen::Pause => {
+            hud::draw_hud(game);
+            hud::draw_pause();
+        }
     }
-    let engine = game.player_vehicle().map(|i| {
-        let v = &game.vehicles[i];
-        let throttle = match (ctl.up, ctl.down) {
+    if help {
+        hud::draw_help(audio.music_on, audio.muted);
+    }
+}
+
+/// Play the frame's sound events (fading with distance to the camera) and drive the loops.
+fn play_sounds(game: &mut Game, audio: &mut Audio, controls: &Controls) {
+    let cam = game.cam;
+    let falloff = |pos: Vec2, range: f32| (1.0 - pos.distance(cam) / range).clamp(0.0, 1.0);
+
+    for event in game.sounds.drain(..) {
+        audio.play(event.sfx, falloff(event.pos, HEARING_RANGE) * 0.8);
+    }
+    let car = game.player_car();
+    let engine = car.map(|v| {
+        let load = match (controls.up, controls.down) {
             (true, false) => 1.0,
             (false, true) => 0.6,
             _ => 0.0,
         };
-        (v.speed() / v.model.spec().max_speed, throttle)
+        (v.speed() / v.spec().max_speed, load)
     });
     let siren = game
         .vehicles
         .iter()
-        .filter(|v| matches!(v.ctrl, Ctrl::Cop(ai) if ai.stunned <= 0.0))
-        .map(|v| (1.0 - (v.pos - cam).length() / 1000.0).clamp(0.0, 1.0))
-        .fold(0.0_f32, f32::max);
-    let skid = game
-        .player_vehicle()
-        .map(|i| {
-            let v = &game.vehicles[i];
-            if v.skidding { (v.speed() / 300.0).min(1.0) } else { 0.0 }
-        })
-        .unwrap_or(0.0);
+        .filter(|v| v.is_hunting())
+        .map(|v| falloff(v.pos, SIREN_RANGE))
+        .fold(0.0, f32::max);
+    let skid = car
+        .filter(|v| v.skidding)
+        .map_or(0.0, |v| (v.speed() / 300.0).min(1.0));
     audio.update_loops(engine, siren, skid);
-}
-
-/// Scripted inputs for screenshot runs: walk to the nearby car, get in, floor it, hack lights.
-fn autodrive(game: &Game, frame: u32, ctl: &mut Controls) {
-    match frame {
-        0..=20 => ctl.down = true,
-        21 => ctl.enter = true,
-        22..=400 if game.player_vehicle().is_some() => {
-            ctl.up = true;
-            if frame == 60 {
-                ctl.hack = true;
-            }
-            if (150..175).contains(&frame) {
-                ctl.right = true;
-                ctl.handbrake = true;
-            }
-        }
-        _ => ctl.toggle_ai = frame == 30,
-    }
 }

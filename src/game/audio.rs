@@ -1,7 +1,9 @@
 //! Procedurally synthesized audio: every sound (and the music loop) is generated at startup
 //! into in-memory WAVs, so the game ships with zero asset files.
 
-use macroquad::audio::{PlaySoundParams, Sound, load_sound_from_bytes, play_sound, set_sound_volume, stop_sound};
+use macroquad::audio::{
+    PlaySoundParams, Sound, load_sound_from_bytes, play_sound, set_sound_volume, stop_sound,
+};
 use macroquad::prelude::*;
 
 const SR: u32 = 44_100;
@@ -28,6 +30,57 @@ pub enum Sfx {
     NearMiss,
     Combo,
     Honk,
+}
+
+impl Sfx {
+    pub const ALL: [Sfx; 18] = [
+        Sfx::CrashSmall,
+        Sfx::CrashBig,
+        Sfx::Explosion,
+        Sfx::Pickup,
+        Sfx::Cash,
+        Sfx::Hack,
+        Sfx::Emp,
+        Sfx::Door,
+        Sfx::Thud,
+        Sfx::RedLight,
+        Sfx::StarUp,
+        Sfx::JobStart,
+        Sfx::JobFail,
+        Sfx::Cuffed,
+        Sfx::Flatlined,
+        Sfx::NearMiss,
+        Sfx::Combo,
+        Sfx::Honk,
+    ];
+
+    /// Render this effect to an in-memory WAV.
+    fn synthesize(self) -> Vec<u8> {
+        match self {
+            Sfx::CrashSmall => crash(0.25, 11, 0.4),
+            Sfx::CrashBig => crash(0.6, 12, 1.0),
+            Sfx::Explosion => explosion(),
+            Sfx::Pickup => jingle(&[(15.0, 0.06), (22.0, 0.12)], square, 0.5),
+            Sfx::Cash => jingle(
+                &[(3.0, 0.08), (7.0, 0.08), (10.0, 0.08), (15.0, 0.25)],
+                square,
+                0.5,
+            ),
+            Sfx::Hack => sweep(2400.0, 180.0, 0.45, square, true),
+            Sfx::Emp => emp(),
+            Sfx::Door => thud(21),
+            Sfx::Thud => thud(22),
+            Sfx::RedLight => jingle(&[(7.0, 0.09), (2.0, 0.14)], square, 0.4),
+            Sfx::StarUp => sweep(500.0, 1500.0, 0.35, tri, false),
+            Sfx::JobStart => jingle(&[(0.0, 0.08), (4.0, 0.08), (7.0, 0.16)], tri, 0.7),
+            Sfx::JobFail => jingle(&[(7.0, 0.12), (3.0, 0.12), (-2.0, 0.3)], saw, 0.4),
+            Sfx::Cuffed => jingle(&[(-5.0, 0.18), (-9.0, 0.18), (-17.0, 0.6)], saw, 0.45),
+            Sfx::Flatlined => flatline(),
+            Sfx::NearMiss => whoosh(77),
+            Sfx::Combo => jingle(&[(12.0, 0.05), (19.0, 0.05), (24.0, 0.12)], square, 0.4),
+            Sfx::Honk => horn(),
+        }
+    }
 }
 
 // ---------------------------------------------------------------- synthesis helpers
@@ -59,7 +112,11 @@ fn tri(phase: f32) -> f32 {
 }
 
 fn env(t: f32, attack: f32, decay: f32) -> f32 {
-    if t < attack { t / attack } else { (-(t - attack) / decay).exp() }
+    if t < attack {
+        t / attack
+    } else {
+        (-(t - attack) / decay).exp()
+    }
 }
 
 fn note(semitones_from_a4: f32) -> f32 {
@@ -101,7 +158,9 @@ fn mono(buf: &[f32]) -> Vec<u8> {
 }
 
 fn render(seconds: f32, mut f: impl FnMut(f32, usize) -> f32) -> Vec<f32> {
-    (0..samples(seconds)).map(|i| f(i as f32 / SR as f32, i)).collect()
+    (0..samples(seconds))
+        .map(|i| f(i as f32 / SR as f32, i))
+        .collect()
 }
 
 /// One-pole low-pass in place.
@@ -155,7 +214,9 @@ fn crash(seconds: f32, seed: u32, thump: f32) -> Vec<u8> {
     let mut noise = Noise(seed);
     let mut buf = render(seconds, |t, _| {
         let e = env(t, 0.002, seconds * 0.25);
-        let metal = ((TAU * 310.0 * t).sin() + (TAU * 467.0 * t).sin() * 0.7 + (TAU * 813.0 * t).sin() * 0.4)
+        let metal = ((TAU * 310.0 * t).sin()
+            + (TAU * 467.0 * t).sin() * 0.7
+            + (TAU * 813.0 * t).sin() * 0.4)
             * env(t, 0.001, 0.12)
             * 0.35;
         let low = (TAU * (90.0 - 40.0 * t / seconds) * t).sin() * env(t, 0.003, 0.15) * thump;
@@ -261,7 +322,11 @@ fn thud(seed: u32) -> Vec<u8> {
 
 fn flatline() -> Vec<u8> {
     let buf = render(1.6, |t, _| {
-        let beep = if t < 0.12 || (0.35..0.47).contains(&t) || t > 0.7 { 1.0 } else { 0.0 };
+        let beep = if t < 0.12 || (0.35..0.47).contains(&t) || t > 0.7 {
+            1.0
+        } else {
+            0.0
+        };
         let e = if t > 1.4 { (1.6 - t) / 0.2 } else { 1.0 };
         (TAU * 988.0 * t).sin() * beep * e * 0.35
     });
@@ -308,15 +373,25 @@ fn music() -> Vec<u8> {
         };
         // Off-beat hats (high-passed noise).
         hat_hp = nz - hat_hp * 0.2;
-        let hat = if eighth > beat * 0.25 { hat_hp * (-(eighth - beat * 0.25) * 60.0).exp() * 0.12 } else { 0.0 };
+        let hat = if eighth > beat * 0.25 {
+            hat_hp * (-(eighth - beat * 0.25) * 60.0).exp() * 0.12
+        } else {
+            0.0
+        };
         // Pumping eighth-note bass.
         let bf = note(root);
         let pump = 1.0 - (-eighth * 18.0).exp() * 0.8;
-        let raw_bass = (saw(bf * t) * 0.7 + saw(bf * 1.005 * t) * 0.5) * pump * (-eighth * 3.0).exp().max(0.4);
+        let raw_bass =
+            (saw(bf * t) * 0.7 + saw(bf * 1.005 * t) * 0.5) * pump * (-eighth * 3.0).exp().max(0.4);
         bass_lp += 0.08 * (raw_bass - bass_lp);
         let bass = bass_lp * 0.75;
         // Sixteenth-note arpeggio, octave up, ping-ponged in stereo.
-        let arp_note = triad[sixteenth_idx % 3] + if (sixteenth_idx / 3).is_multiple_of(2) { 12.0 } else { 0.0 };
+        let arp_note = triad[sixteenth_idx % 3]
+            + if (sixteenth_idx / 3).is_multiple_of(2) {
+                12.0
+            } else {
+                0.0
+            };
         let arp = square(note(arp_note) * t) * (-ts * 22.0).exp() * 0.1;
         // Soft detuned pad.
         let pad: f32 = triad
@@ -327,7 +402,11 @@ fn music() -> Vec<u8> {
             * pump;
 
         let center = kick + snare + bass;
-        let (al, ar) = if sixteenth_idx.is_multiple_of(2) { (arp, arp * 0.4) } else { (arp * 0.4, arp) };
+        let (al, ar) = if sixteenth_idx.is_multiple_of(2) {
+            (arp, arp * 0.4)
+        } else {
+            (arp * 0.4, arp)
+        };
         left[i] = (center + hat * 0.8 + pad + al) * 0.6;
         right[i] = (center + hat + pad * 0.9 + ar) * 0.6;
     }
@@ -348,13 +427,16 @@ pub struct Audio {
     skid: Sound,
     skid_vol: f32,
     music: Sound,
-    sfx: Vec<(Sfx, Sound)>,
+    /// One-shot effects, indexed by `Sfx as usize`.
+    sfx: Vec<Sound>,
     pub music_on: bool,
     pub muted: bool,
 }
 
 async fn load(bytes: Vec<u8>) -> Sound {
-    load_sound_from_bytes(&bytes).await.expect("synthesized wav")
+    load_sound_from_bytes(&bytes)
+        .await
+        .expect("synthesized wav")
 }
 
 impl Audio {
@@ -368,38 +450,32 @@ impl Audio {
         let siren = load(siren()).await;
         let skid = load(skid()).await;
         let music = load(music()).await;
-        let defs: Vec<(Sfx, Vec<u8>)> = vec![
-            (Sfx::CrashSmall, crash(0.25, 11, 0.4)),
-            (Sfx::CrashBig, crash(0.6, 12, 1.0)),
-            (Sfx::Explosion, explosion()),
-            (Sfx::Pickup, jingle(&[(15.0, 0.06), (22.0, 0.12)], square, 0.5)),
-            (Sfx::Cash, jingle(&[(3.0, 0.08), (7.0, 0.08), (10.0, 0.08), (15.0, 0.25)], square, 0.5)),
-            (Sfx::Hack, sweep(2400.0, 180.0, 0.45, square, true)),
-            (Sfx::Emp, emp()),
-            (Sfx::Door, thud(21)),
-            (Sfx::Thud, thud(22)),
-            (Sfx::RedLight, jingle(&[(7.0, 0.09), (2.0, 0.14)], square, 0.4)),
-            (Sfx::StarUp, sweep(500.0, 1500.0, 0.35, tri, false)),
-            (Sfx::JobStart, jingle(&[(0.0, 0.08), (4.0, 0.08), (7.0, 0.16)], tri, 0.7)),
-            (Sfx::JobFail, jingle(&[(7.0, 0.12), (3.0, 0.12), (-2.0, 0.3)], saw, 0.4)),
-            (Sfx::Cuffed, jingle(&[(-5.0, 0.18), (-9.0, 0.18), (-17.0, 0.6)], saw, 0.45)),
-            (Sfx::Flatlined, flatline()),
-            (Sfx::NearMiss, whoosh(77)),
-            (Sfx::Combo, jingle(&[(12.0, 0.05), (19.0, 0.05), (24.0, 0.12)], square, 0.4)),
-            (Sfx::Honk, horn()),
-        ];
-        let mut sfx = Vec::with_capacity(defs.len());
-        for (k, bytes) in defs {
-            sfx.push((k, load(bytes).await));
+        let mut sfx = Vec::with_capacity(Sfx::ALL.len());
+        for kind in Sfx::ALL {
+            sfx.push(load(kind.synthesize()).await);
         }
 
-        let looped = |s: &Sound| play_sound(s, PlaySoundParams { looped: true, volume: 0.0 });
+        let looped = |s: &Sound| {
+            play_sound(
+                s,
+                PlaySoundParams {
+                    looped: true,
+                    volume: 0.0,
+                },
+            )
+        };
         for e in &engines {
             looped(e);
         }
         looped(&siren);
         looped(&skid);
-        play_sound(&music, PlaySoundParams { looped: true, volume: 0.32 });
+        play_sound(
+            &music,
+            PlaySoundParams {
+                looped: true,
+                volume: 0.32,
+            },
+        );
 
         Self {
             engines,
@@ -426,7 +502,11 @@ impl Audio {
     }
 
     fn apply_music(&self) {
-        let v = if self.music_on && !self.muted { 0.32 } else { 0.0 };
+        let v = if self.music_on && !self.muted {
+            0.32
+        } else {
+            0.0
+        };
         set_sound_volume(&self.music, v);
     }
 
@@ -434,9 +514,13 @@ impl Audio {
         if self.muted || volume <= 0.02 {
             return;
         }
-        if let Some((_, s)) = self.sfx.iter().find(|(k, _)| *k == kind) {
-            play_sound(s, PlaySoundParams { looped: false, volume: volume.min(1.0) });
-        }
+        play_sound(
+            &self.sfx[kind as usize],
+            PlaySoundParams {
+                looped: false,
+                volume: volume.min(1.0),
+            },
+        );
     }
 
     /// Continuous layers: engine crossfade by speed, siren by nearest pursuer, tire squeal.
@@ -450,7 +534,12 @@ impl Audio {
                 *t = (1.0 - (p - k as f32).abs()).max(0.0) * loud;
             }
         }
-        for ((sound, vol), t) in self.engines.iter().zip(self.engine_vol.iter_mut()).zip(target) {
+        for ((sound, vol), t) in self
+            .engines
+            .iter()
+            .zip(self.engine_vol.iter_mut())
+            .zip(target)
+        {
             let v = smooth(*vol, t * master);
             if (v - *vol).abs() > 0.002 {
                 set_sound_volume(sound, v);
@@ -492,6 +581,13 @@ fn smooth(current: f32, target: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sfx_table_matches_discriminants() {
+        for (i, kind) in Sfx::ALL.iter().enumerate() {
+            assert_eq!(*kind as usize, i, "{kind:?} out of order in Sfx::ALL");
+        }
+    }
 
     #[test]
     fn wav_header_is_valid() {

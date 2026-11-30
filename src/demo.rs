@@ -1,6 +1,6 @@
-use macroquad::prelude::*;
-use ::rand::rngs::StdRng;
 use ::rand::SeedableRng;
+use ::rand::rngs::StdRng;
+use macroquad::prelude::*;
 
 use drl_intersection::agent::Agent;
 use drl_intersection::intersection::{Action, Intersection, Phase, TAU};

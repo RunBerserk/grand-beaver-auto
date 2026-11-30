@@ -7,12 +7,12 @@ use burn::{
     optim::{AdamConfig, GradientsParams, Optimizer},
     prelude::*,
     record::{CompactRecorder, Recorder},
-    tensor::{activation, backend::BackendTypes, ElementConversion, Int, TensorData},
+    tensor::{ElementConversion, Int, TensorData, activation, backend::BackendTypes},
 };
 use rand::Rng;
 
 use crate::intersection::{Action, Intersection};
-use crate::policy::{PolicyNet, POLICY_ARTIFACT, POLICY_HIDDEN};
+use crate::policy::{POLICY_ARTIFACT, POLICY_HIDDEN, PolicyNet};
 
 type B = Autodiff<NdArray>;
 type Device = <NdArray as BackendTypes>::Device;
@@ -139,8 +139,7 @@ fn eval_switch_rate(policy: &PolicyNet<B>, rng: &mut impl Rng, device: &Device) 
     let mut prev = env.phase;
 
     for _ in 0..TRAIN_HORIZON {
-        let obs =
-            Tensor::<Infer, 1>::from_floats(env.observation(), device).unsqueeze::<2>();
+        let obs = Tensor::<Infer, 1>::from_floats(env.observation(), device).unsqueeze::<2>();
         let logits = infer.forward(obs);
         let values = logits.to_data().to_vec::<f32>().expect("logits");
         let action = if values[0] >= values[1] {
@@ -164,11 +163,7 @@ fn sample_action<BB: Backend>(probs: &Tensor<BB, 2>, rng: &mut impl Rng) -> usiz
     let data = probs.to_data();
     let values = data.to_vec::<f32>().expect("prob floats");
     let p0 = values[0];
-    if rng.random::<f32>() < p0 {
-        0
-    } else {
-        1
-    }
+    if rng.random::<f32>() < p0 { 0 } else { 1 }
 }
 
 fn discounted_returns(rewards: &[f32], gamma: f32) -> Vec<f32> {

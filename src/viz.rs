@@ -1,7 +1,7 @@
 use macroquad::prelude::*;
 
 use drl_intersection::intersection::{
-    Action, Approach, Car, Intersection, Phase, CAR_LENGTH, CAR_WIDTH, JUNCTION_HALF, LANE_OFFSET,
+    Action, Approach, CAR_LENGTH, CAR_WIDTH, Car, Intersection, JUNCTION_HALF, LANE_OFFSET, Phase,
     ROAD_HALF, SPAWN_DIST, STOP_LINE,
 };
 
@@ -97,8 +97,22 @@ fn draw_lane_edges(
     y_north: f32,
     y_south: f32,
 ) {
-    draw_line(cx - half, 0.0, cx - half, y_north, LANE_THICKNESS, LANE_MARK);
-    draw_line(cx + half, 0.0, cx + half, y_north, LANE_THICKNESS, LANE_MARK);
+    draw_line(
+        cx - half,
+        0.0,
+        cx - half,
+        y_north,
+        LANE_THICKNESS,
+        LANE_MARK,
+    );
+    draw_line(
+        cx + half,
+        0.0,
+        cx + half,
+        y_north,
+        LANE_THICKNESS,
+        LANE_MARK,
+    );
     draw_line(
         cx - half,
         y_south,
@@ -149,7 +163,12 @@ fn draw_lights(phase: Phase) {
 
 fn draw_light(wx: f32, wy: f32, green: bool) {
     let (sx, sy) = world_to_screen(wx, wy);
-    draw_circle(sx, sy, LIGHT_RADIUS, if green { LIGHT_GREEN } else { LIGHT_RED });
+    draw_circle(
+        sx,
+        sy,
+        LIGHT_RADIUS,
+        if green { LIGHT_GREEN } else { LIGHT_RED },
+    );
 }
 
 fn draw_car(car: &Car) {
@@ -187,7 +206,10 @@ fn draw_hud(
         Some(Action::EwGreen) => " want:EW",
         None => "",
     };
-    let line1 = format!("mode: {mode}  |  {phase}{want}  t={:.1}s", env.time_in_phase);
+    let line1 = format!(
+        "mode: {mode}  |  {phase}{want}  t={:.1}s",
+        env.time_in_phase
+    );
     let line2 = format!(
         "step {}  reward {episode_reward:.0}  queues N:{qn} S:{qs} E:{qe} W:{qw}  cars {}",
         env.steps,

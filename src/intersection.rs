@@ -396,16 +396,15 @@ fn gap_ahead(car: &Car, others: &[(Approach, f32)]) -> bool {
 fn spawn_blocked(approach: Approach, cars: &[Car]) -> bool {
     let spawn = spawn_along(approach);
     let min_gap = CAR_LENGTH + CAR_GAP;
-    cars.iter().any(|c| {
-        c.approach == approach && (c.along - spawn).abs() < min_gap
-    })
+    cars.iter()
+        .any(|c| c.approach == approach && (c.along - spawn).abs() < min_gap)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rand::rngs::StdRng;
     use rand::SeedableRng;
+    use rand::rngs::StdRng;
 
     fn rng() -> StdRng {
         StdRng::seed_from_u64(1)

@@ -209,11 +209,24 @@ pub struct Block {
     pub kind: BlockKind,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct Tree {
+    pub pos: Vec2,
+    pub radius: f32,
+}
+
+/// A parking space in a clearing, with the heading a parked car faces.
+#[derive(Clone, Copy, Debug)]
+pub struct ParkingSpot {
+    pub pos: Vec2,
+    pub angle: f32,
+}
+
 pub struct City {
     pub blocks: Vec<Block>,
     pub buildings: Vec<Building>,
-    pub trees: Vec<(Vec2, f32)>,
-    pub lot_spots: Vec<(Vec2, f32)>,
+    pub trees: Vec<Tree>,
+    pub parking: Vec<ParkingSpot>,
 }
 
 const ROOFS: [Color; 6] = [
@@ -261,7 +274,7 @@ impl City {
         let mut blocks = Vec::new();
         let mut buildings = Vec::new();
         let mut trees = Vec::new();
-        let mut lot_spots = Vec::new();
+        let mut parking = Vec::new();
 
         let mut edges = vec![0.0];
         for i in 0..N_ROADS {
@@ -302,20 +315,25 @@ impl City {
                             if (d.x / 70.0).powi(2) + (d.y / 55.0).powi(2) < 1.0 {
                                 continue;
                             }
-                            trees.push((p, rng.random_range(10.0..20.0)));
+                            trees.push(Tree {
+                                pos: p,
+                                radius: rng.random_range(10.0..20.0),
+                            });
                         }
                     }
                     BlockKind::Lot => {
                         let cols = ((inner.w - 30.0) / 34.0) as usize;
                         for row in [inner.y + 34.0, inner.bottom() - 34.0] {
                             for c in 0..cols {
-                                let p = vec2(inner.x + 32.0 + c as f32 * 34.0, row);
-                                let ang = if row < inner.center().y {
+                                let angle = if row < inner.center().y {
                                     std::f32::consts::FRAC_PI_2
                                 } else {
                                     -std::f32::consts::FRAC_PI_2
                                 };
-                                lot_spots.push((p, ang));
+                                parking.push(ParkingSpot {
+                                    pos: vec2(inner.x + 32.0 + c as f32 * 34.0, row),
+                                    angle,
+                                });
                             }
                         }
                     }
@@ -329,7 +347,7 @@ impl City {
             blocks,
             buildings,
             trees,
-            lot_spots,
+            parking,
         }
     }
 
@@ -338,10 +356,17 @@ impl City {
         let mut hit: Option<Vec2> = None;
         for b in &self.buildings {
             let rect = b.rect;
-            if p.x + r < rect.x || p.x - r > rect.right() || p.y + r < rect.y || p.y - r > rect.bottom() {
+            if p.x + r < rect.x
+                || p.x - r > rect.right()
+                || p.y + r < rect.y
+                || p.y - r > rect.bottom()
+            {
                 continue;
             }
-            let q = vec2(p.x.clamp(rect.x, rect.right()), p.y.clamp(rect.y, rect.bottom()));
+            let q = vec2(
+                p.x.clamp(rect.x, rect.right()),
+                p.y.clamp(rect.y, rect.bottom()),
+            );
             let d = *p - q;
             let len = d.length();
             if len < r {

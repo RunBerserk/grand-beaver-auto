@@ -30,12 +30,20 @@ pub struct FloatText {
     pub life: f32,
 }
 
+/// A scorch mark left on the ground.
+#[derive(Clone, Copy)]
+pub struct Decal {
+    pub pos: Vec2,
+    pub radius: f32,
+    pub color: Color,
+}
+
 #[derive(Default)]
 pub struct Fx {
     pub particles: Vec<Particle>,
     pub skids: Vec<Skid>,
     pub texts: Vec<FloatText>,
-    pub decals: Vec<(Vec2, f32, Color)>,
+    pub decals: Vec<Decal>,
     pub shake: f32,
     pub flash: f32,
 }
@@ -72,6 +80,11 @@ impl Fx {
         if self.particles.len() < MAX_PARTICLES {
             self.particles.push(p);
         }
+    }
+
+    /// Shake the screen at least this hard.
+    pub fn screen_shake(&mut self, amount: f32) {
+        self.shake = self.shake.max(amount);
     }
 
     pub fn skid(&mut self, a: Vec2, b: Vec2) {
@@ -115,7 +128,10 @@ impl Fx {
     pub fn fire(&mut self, rng: &mut impl Rng, pos: Vec2) {
         self.push(Particle {
             pos: pos + vec2(rng.random_range(-6.0..6.0), rng.random_range(-6.0..6.0)),
-            vel: vec2(rng.random_range(-15.0..15.0), rng.random_range(-40.0..-10.0)),
+            vel: vec2(
+                rng.random_range(-15.0..15.0),
+                rng.random_range(-40.0..-10.0),
+            ),
             life: 0.5,
             max_life: 0.5,
             size: rng.random_range(4.0..8.0),
@@ -144,8 +160,12 @@ impl Fx {
             self.smoke(rng, pos, vec2(0.0, 0.0), 0.7);
         }
         self.sparks(rng, pos, 40);
-        self.decals.push((pos, 34.0, Color::new(0.0, 0.0, 0.0, 0.55)));
-        self.shake = self.shake.max(18.0);
+        self.decals.push(Decal {
+            pos,
+            radius: 34.0,
+            color: Color::new(0.0, 0.0, 0.0, 0.55),
+        });
+        self.screen_shake(18.0);
         self.flash = 0.6;
     }
 

@@ -103,7 +103,11 @@ impl Lights {
         let agent = Agent::try_load();
         let junctions = (0..N_ROADS * N_ROADS)
             .map(|i| {
-                let phase = if i % 2 == 0 { Phase::NsGreen } else { Phase::EwGreen };
+                let phase = if i % 2 == 0 {
+                    Phase::NsGreen
+                } else {
+                    Phase::EwGreen
+                };
                 Junction::new(phase, (i % 5) as f32 * 0.4)
             })
             .collect();
@@ -160,7 +164,11 @@ impl Lights {
 
     /// Player signal hack: force green for one axis for a few seconds.
     pub fn hack(&mut self, id: usize, vertical: bool, seconds: f32) {
-        let phase = if vertical { Phase::NsGreen } else { Phase::EwGreen };
+        let phase = if vertical {
+            Phase::NsGreen
+        } else {
+            Phase::EwGreen
+        };
         if let Some(j) = self.junctions.get_mut(id) {
             j.hack = Some((phase, seconds));
         }

@@ -8,7 +8,7 @@ use burn::{
 };
 
 use crate::intersection::{Action, OBS_DIM};
-use crate::policy::{PolicyNet, POLICY_ARTIFACT, POLICY_HIDDEN};
+use crate::policy::{POLICY_ARTIFACT, POLICY_HIDDEN, PolicyNet};
 
 type InferB = NdArray;
 type Device = <NdArray as BackendTypes>::Device;

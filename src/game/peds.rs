@@ -59,9 +59,15 @@ fn perimeter_point(r: Rect, t: f32) -> (Vec2, Vec2) {
     } else if t < r.w + r.h {
         (vec2(r.right(), r.y + t - r.w), vec2(0.0, 1.0))
     } else if t < 2.0 * r.w + r.h {
-        (vec2(r.right() - (t - r.w - r.h), r.bottom()), vec2(-1.0, 0.0))
+        (
+            vec2(r.right() - (t - r.w - r.h), r.bottom()),
+            vec2(-1.0, 0.0),
+        )
     } else {
-        (vec2(r.x, r.bottom() - (t - 2.0 * r.w - r.h)), vec2(0.0, -1.0))
+        (
+            vec2(r.x, r.bottom() - (t - 2.0 * r.w - r.h)),
+            vec2(0.0, -1.0),
+        )
     }
 }
 
@@ -69,8 +75,14 @@ fn project(r: Rect, p: Vec2) -> f32 {
     let candidates = [
         ((p.x - r.x).clamp(0.0, r.w), (p.y - r.y).abs()),
         (r.w + (p.y - r.y).clamp(0.0, r.h), (p.x - r.right()).abs()),
-        (r.w + r.h + (r.right() - p.x).clamp(0.0, r.w), (p.y - r.bottom()).abs()),
-        (2.0 * r.w + r.h + (r.bottom() - p.y).clamp(0.0, r.h), (p.x - r.x).abs()),
+        (
+            r.w + r.h + (r.right() - p.x).clamp(0.0, r.w),
+            (p.y - r.bottom()).abs(),
+        ),
+        (
+            2.0 * r.w + r.h + (r.bottom() - p.y).clamp(0.0, r.h),
+            (p.x - r.x).abs(),
+        ),
     ];
     candidates
         .iter()

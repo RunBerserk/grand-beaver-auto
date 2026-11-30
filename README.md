@@ -55,7 +55,7 @@ Press **F1** in game for the full list.
 - **Sound**: everything is synthesized at startup, with no asset files. That covers a speed-crossfaded engine, police siren with distance falloff, tire squeal, crashes, explosions, horns, UI jingles and a looping synthwave track.
 - **Log cars**: Twig, Oak Cruiser, Cab-in, Raft Hauler (three lashed logs), Birch Rocket (with a leaf spoiler) and the Ranger cruiser. Each rolls on stone wheels with a beaver at the wheel. They take damage, smoke, burn and explode. Clearings hold unattended cars.
 - **Beavers** waddle along the boardwalks in colored vests, tails wagging, and dive out of the way of speeding logs.
-- **Sponsor billboards**: drop an official logo PNG at `assets/sponsor_logo.png` and it replaces the plain "ANTHROPIC" wordmark on the rooftop boards. Logo files are not included; get them from the sponsor and follow its brand guidelines.
+- **Sponsor billboards**: the biggest rooftops carry the Claude logo from `assets/sponsor_logo.png`. Swap that PNG to change the billboard art; if the file is removed, the boards fall back to a plain "ANTHROPIC" wordmark.
 
 Game code lives in `src/game/` (`audio`, `city`, `lights`, `vehicle`, `peds`, `world`, `render`, `hud`, `fx`).
 

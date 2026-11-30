@@ -30,7 +30,7 @@ const SIG_YELLOW: Color = Color::new(1.0, 0.8, 0.15, 1.0);
 const SIG_RED: Color = Color::new(1.0, 0.18, 0.2, 1.0);
 
 // Sponsor billboard palette (cream board, near-black type, clay accent).
-const BOARD: Color = Color::new(0.96, 0.94, 0.89, 1.0);
+const BOARD: Color = Color::new(0.89, 0.851, 0.804, 1.0);
 const INK: Color = Color::new(0.08, 0.08, 0.07, 1.0);
 const CLAY: Color = Color::new(0.8, 0.47, 0.36, 1.0);
 

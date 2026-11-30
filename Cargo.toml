@@ -3,16 +3,25 @@ name = "drl-intersection"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-default-run = "drl-intersection"
+description = "Grand Beaver Auto: NEON GRIDLOCK - a top-down neon city game whose traffic lights are run by a DRL policy (Burn + macroquad)"
+repository = "https://github.com/RunBerserk/grand-beaver-auto"
+readme = "README.md"
+keywords = ["game", "reinforcement-learning", "burn", "macroquad", "traffic"]
+categories = ["games", "science"]
+default-run = "neon-gridlock"
 
 [dependencies]
 burn = { version = "0.21", default-features = false, features = ["std", "ndarray", "autodiff"] }
-macroquad = "0.4"
+macroquad = { version = "0.4", features = ["audio"] }
 rand = "0.9"
 
 [[bin]]
 name = "drl-intersection"
 path = "src/main.rs"
+
+[[bin]]
+name = "neon-gridlock"
+path = "src/game/main.rs"
 
 [[bin]]
 name = "train"
@@ -23,3 +32,8 @@ warnings = "deny"
 
 [lints.clippy]
 all = "deny"
+
+# Optimize dependencies even in debug builds so `cargo run` stays playable.
+[profile.dev.package."*"]
+opt-level = 2
+

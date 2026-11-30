@@ -39,6 +39,28 @@ impl Agent {
             Action::EwGreen
         }
     }
+
+    /// Greedy actions for many intersections in one forward pass.
+    pub fn act_batch(&self, observations: &[[f32; OBS_DIM]]) -> Vec<Action> {
+        if observations.is_empty() {
+            return Vec::new();
+        }
+        let flat: Vec<f32> = observations.iter().flatten().copied().collect();
+        let obs = Tensor::<InferB, 1>::from_floats(flat.as_slice(), &self.device)
+            .reshape([observations.len(), OBS_DIM]);
+        let logits = self.policy.forward(obs);
+        let values = logits.to_data().to_vec::<f32>().expect("logits");
+        values
+            .chunks_exact(2)
+            .map(|pair| {
+                if pair[0] >= pair[1] {
+                    Action::NsGreen
+                } else {
+                    Action::EwGreen
+                }
+            })
+            .collect()
+    }
 }
 
 #[cfg(test)]

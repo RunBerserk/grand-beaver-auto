@@ -45,3 +45,13 @@
 - [x] 1. Stack table (env params, obs/actions, Burn + macroquad + REINFORCE)
 - [x] 2. Run-demo / run-train / tests: keys, min-green, `policy.mpk`, train horizon
 - [x] 3. Binary overview, layout, requirements, notes link (parity with balancer)
+
+## Game: NEON GRIDLOCK `[game-neon-gridlock]`
+
+- [x] 1. New default binary `neon-gridlock` (`src/game/`): 7×7 road grid city, buildings with fake-3D roofs, parks, parking lots
+- [x] 2. All 49 junction signals driven by the trained policy (`Agent::act_batch`, one forward pass per tick); yellow phase; max-pressure fallback
+- [x] 3. Lane-following civilian traffic (turns, red stops, gap keeping), pedestrians, arcade car physics, collisions, damage, fire, explosions
+- [x] 4. Player on foot / in car, carjacking, heat stars + police pursuit (grid pathing), cuffed / flatlined respawns
+- [x] 5. Courier jobs, cash pickups, green-wave combo, near-miss and drift bonuses, signal hack (Q), EMP (E), AI vision overlay (Tab)
+- [x] 6. HUD (cash, stars, health, job timer, abilities, minimap with live signal states), title + pause screens, DPI-independent canvas
+- [x] 7. Procedural audio (`src/game/audio.rs`): engine/siren/skid loops, 18 one-shot SFX, synthwave music; F1 controls screen, M/N music & mute

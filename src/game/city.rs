@@ -281,9 +281,9 @@ impl City {
         }
         edges.push(WORLD);
 
-        let spans: Vec<(f32, f32)> = edges.chunks_exact(2).map(|c| (c[0], c[1])).collect();
-        for &(y0, y1) in &spans {
-            for &(x0, x1) in &spans {
+        let (spans, _) = edges.as_chunks::<2>();
+        for &[y0, y1] in spans {
+            for &[x0, x1] in spans {
                 let rect = Rect::new(x0, y0, x1 - x0, y1 - y0);
                 let roll: f32 = rng.random();
                 let interior = x0 > 1.0 && y0 > 1.0 && x1 < WORLD - 1.0 && y1 < WORLD - 1.0;

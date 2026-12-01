@@ -149,8 +149,8 @@ fn draw_road_markings(view: Rect) {
 
     for i in 0..N_ROADS {
         let c = road_c(i);
-        for seg in bounds.chunks_exact(2) {
-            let (a, b) = (seg[0], seg[1]);
+        let (segments, _) = bounds.as_chunks::<2>();
+        for &[a, b] in segments {
             // Vertical road at x = c.
             if c + ROAD_HALF >= view.x
                 && c - ROAD_HALF <= view.right()

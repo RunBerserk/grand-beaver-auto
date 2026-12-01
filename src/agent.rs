@@ -50,10 +50,11 @@ impl Agent {
             .reshape([observations.len(), OBS_DIM]);
         let logits = self.policy.forward(obs);
         let values = logits.to_data().to_vec::<f32>().expect("logits");
-        values
-            .chunks_exact(2)
-            .map(|pair| {
-                if pair[0] >= pair[1] {
+        let (pairs, _) = values.as_chunks::<2>();
+        pairs
+            .iter()
+            .map(|&[ns, ew]| {
+                if ns >= ew {
                     Action::NsGreen
                 } else {
                     Action::EwGreen

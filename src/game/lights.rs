@@ -1,5 +1,7 @@
 //! Traffic signals for every junction in the city, driven by the trained DRL policy.
 
+use std::cmp::Ordering;
+
 use drl_intersection::agent::Agent;
 use drl_intersection::intersection::{Action, MIN_GREEN, OBS_DIM, Phase, TAU};
 
@@ -186,11 +188,9 @@ fn action_phase(a: Action) -> Phase {
 fn max_pressure(j: &Junction) -> Phase {
     let ns = j.queues[0] + j.queues[1];
     let ew = j.queues[2] + j.queues[3];
-    if ns == ew {
-        j.phase
-    } else if ns > ew {
-        Phase::NsGreen
-    } else {
-        Phase::EwGreen
+    match ns.cmp(&ew) {
+        Ordering::Equal => j.phase,
+        Ordering::Greater => Phase::NsGreen,
+        Ordering::Less => Phase::EwGreen,
     }
 }

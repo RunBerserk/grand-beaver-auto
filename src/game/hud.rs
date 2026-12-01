@@ -1,5 +1,6 @@
 //! Screen-space HUD: cash, heat stars, health, jobs, abilities, minimap and overlays.
 
+use drl_intersection::intersection::Phase;
 use macroquad::prelude::*;
 
 use crate::city::{N_ROADS, WORLD, junction_pos, road_c};
@@ -47,13 +48,45 @@ fn bar(x: f32, y: f32, w: f32, h: f32, frac: f32, color: Color) {
 
 pub fn draw_hud(game: &Game) {
     set_camera(&hud_camera());
-    let sw = virtual_size().x;
-    let sh = virtual_size().y;
+    let screen = virtual_size();
     let cam = camera(game);
 
-    // Floating world texts, projected to screen for crisp glyphs.
+    draw_floating_texts(game, &cam);
+    if game.show_ai {
+        draw_ai_labels(game, &cam, screen);
+    }
+    if game.fx.flash > 0.0 {
+        draw_rectangle(
+            0.0,
+            0.0,
+            screen.x,
+            screen.y,
+            Color::new(1.0, 0.8, 0.5, game.fx.flash * 0.35),
+        );
+    }
+    draw_cash_and_heat(game, screen.x);
+    draw_status_panel(game);
+    draw_job(game, screen.x);
+    if game.style.combo > 1 {
+        centered(
+            &format!("GREEN WAVE x{}", game.style.combo),
+            90.0,
+            30.0,
+            NEON_GREEN,
+        );
+    }
+    draw_objective_arrow(game, &cam, screen);
+    draw_abilities(game);
+    draw_minimap(game);
+    draw_ai_status(game, screen.y);
+    draw_controls_hint(game);
+    draw_alerts(game, screen);
+}
+
+/// Floating world texts, projected to screen for crisp glyphs.
+fn draw_floating_texts(game: &Game, cam: &Camera2D) {
     for t in &game.fx.texts {
-        let p = to_virtual(&cam, t.pos);
+        let p = to_virtual(cam, t.pos);
         let a = (t.life / 0.4).min(1.0);
         let m = measure_text(&t.text, None, 22, 1.0);
         draw_text(
@@ -68,107 +101,99 @@ pub fn draw_hud(game: &Game) {
             p.x - m.width * 0.5,
             p.y,
             22.0,
-            Color::new(t.color.r, t.color.g, t.color.b, a),
+            t.color.with_alpha(a),
         );
     }
+}
 
-    // AI overlay labels.
-    if game.show_ai {
-        for (id, j) in game.lights.junctions.iter().enumerate() {
-            let p = to_virtual(&cam, junction_pos(id));
-            if p.x < -50.0 || p.y < -50.0 || p.x > sw + 50.0 || p.y > sh + 50.0 {
-                continue;
-            }
-            let q = j.queues;
-            let want = match j.wants {
-                drl_intersection::intersection::Phase::NsGreen => "NS",
-                drl_intersection::intersection::Phase::EwGreen => "EW",
-            };
-            let label = format!("N{} S{} E{} W{} > {}", q[0], q[1], q[2], q[3], want);
-            let m = measure_text(&label, None, 16, 1.0);
-            draw_rectangle(
-                p.x - m.width * 0.5 - 4.0,
-                p.y - 58.0,
-                m.width + 8.0,
-                20.0,
-                PANEL,
-            );
-            draw_text(&label, p.x - m.width * 0.5, p.y - 43.0, 16.0, NEON_CYAN);
+/// Per-junction queue counts and the phase the policy wants (AI vision mode).
+fn draw_ai_labels(game: &Game, cam: &Camera2D, screen: Vec2) {
+    for (id, j) in game.lights.junctions.iter().enumerate() {
+        let p = to_virtual(cam, junction_pos(id));
+        if p.x < -50.0 || p.y < -50.0 || p.x > screen.x + 50.0 || p.y > screen.y + 50.0 {
+            continue;
         }
-    }
-
-    if game.fx.flash > 0.0 {
+        let q = j.queues;
+        let want = match j.wants {
+            Phase::NsGreen => "NS",
+            Phase::EwGreen => "EW",
+        };
+        let label = format!("N{} S{} E{} W{} > {}", q[0], q[1], q[2], q[3], want);
+        let m = measure_text(&label, None, 16, 1.0);
         draw_rectangle(
-            0.0,
-            0.0,
-            sw,
-            sh,
-            Color::new(1.0, 0.8, 0.5, game.fx.flash * 0.35),
+            p.x - m.width * 0.5 - 4.0,
+            p.y - 58.0,
+            m.width + 8.0,
+            20.0,
+            PANEL,
         );
+        draw_text(&label, p.x - m.width * 0.5, p.y - 43.0, 16.0, NEON_CYAN);
     }
+}
 
-    // Cash + stars (top right).
+/// Cash, wanted stars and progress to the next star (top right).
+fn draw_cash_and_heat(game: &Game, sw: f32) {
     let cash = format!("${}", group(game.cash));
     let m = measure_text(&cash, None, 44, 1.0);
     shadow_text(&cash, sw - m.width - 24.0, 52.0, 44.0, NEON_GREEN);
     let stars = game.stars();
+    let flash = game.heat.seen && (game.time * 6.0).sin() > 0.0;
     for k in 0..5 {
         let c = vec2(sw - 32.0 - (4 - k) as f32 * 30.0, 78.0);
-        let filled = k < stars;
-        let flash = game.heat.seen && (game.time * 6.0).sin() > 0.0;
-        let col = if filled {
-            if flash { NEON_PINK } else { NEON_YELLOW }
-        } else {
-            Color::new(0.25, 0.25, 0.3, 0.8)
+        let col = match (k < stars, flash) {
+            (true, true) => NEON_PINK,
+            (true, false) => NEON_YELLOW,
+            (false, _) => Color::new(0.25, 0.25, 0.3, 0.8),
         };
         star(c + vec2(1.5, 1.5), 12.0, Color::new(0.0, 0.0, 0.0, 0.7));
         star(c, 12.0, col);
     }
-    let frac = game.heat.level.fract();
     if stars < 5 && game.heat.level > 0.0 {
         bar(
             sw - 172.0,
             96.0,
             150.0,
             6.0,
-            frac,
+            game.heat.level.fract(),
             NEON_YELLOW.with_alpha(0.6),
         );
     }
+}
 
-    // Health / vehicle (top left).
+/// Vehicle name, speed, car damage and player health (top left).
+fn draw_status_panel(game: &Game) {
     draw_rectangle(14.0, 14.0, 270.0, 90.0, PANEL);
     let hp_col = Color::new(1.0, 0.3, 0.4, 1.0);
-    match game.player_vehicle() {
-        Some(i) => {
-            let v = &game.vehicles[i];
-            let s = v.model.spec();
-            shadow_text(s.name, 26.0, 40.0, 26.0, NEON_CYAN);
-            let kmh = (v.speed() * 0.36) as i32;
-            shadow_text(&format!("{kmh} km/h"), 170.0, 40.0, 24.0, DIM);
-            let car = v.health.max(0.0) / s.health;
-            let col = if car > 0.5 {
-                NEON_GREEN
-            } else if car > 0.25 {
-                NEON_YELLOW
-            } else {
-                NEON_PINK
-            };
-            draw_text("CAR", 26.0, 64.0, 16.0, DIM);
-            bar(64.0, 52.0, 208.0, 14.0, car, col);
-            draw_text("HP", 26.0, 88.0, 16.0, DIM);
-            bar(64.0, 78.0, 208.0, 12.0, game.player.health / 100.0, hp_col);
-        }
-        None => {
-            shadow_text("ON FOOT", 26.0, 40.0, 26.0, NEON_PINK);
-            draw_text("HP", 26.0, 64.0, 16.0, DIM);
-            bar(64.0, 52.0, 208.0, 14.0, game.player.health / 100.0, hp_col);
-            draw_text("F: enter / steal a car", 26.0, 92.0, 16.0, DIM);
-        }
-    }
+    let hp = game.player.health / 100.0;
+    let Some(i) = game.player_vehicle() else {
+        shadow_text("ON FOOT", 26.0, 40.0, 26.0, NEON_PINK);
+        draw_text("HP", 26.0, 64.0, 16.0, DIM);
+        bar(64.0, 52.0, 208.0, 14.0, hp, hp_col);
+        draw_text("F: enter / steal a car", 26.0, 92.0, 16.0, DIM);
+        return;
+    };
+    let v = &game.vehicles[i];
+    let s = v.model.spec();
+    shadow_text(s.name, 26.0, 40.0, 26.0, NEON_CYAN);
+    let kmh = (v.speed() * 0.36) as i32;
+    shadow_text(&format!("{kmh} km/h"), 170.0, 40.0, 24.0, DIM);
+    let car = v.health.max(0.0) / s.health;
+    let col = if car > 0.5 {
+        NEON_GREEN
+    } else if car > 0.25 {
+        NEON_YELLOW
+    } else {
+        NEON_PINK
+    };
+    draw_text("CAR", 26.0, 64.0, 16.0, DIM);
+    bar(64.0, 52.0, 208.0, 14.0, car, col);
+    draw_text("HP", 26.0, 88.0, 16.0, DIM);
+    bar(64.0, 78.0, 208.0, 12.0, hp, hp_col);
+}
 
-    // Job (top center).
-    let job = match &game.job {
+/// Courier job banner with its countdown bar (top center).
+fn draw_job(game: &Game, sw: f32) {
+    let (text, color) = match &game.job {
         Job::Offer { .. } => (
             "COURIER JOB AVAILABLE - reach the yellow marker".to_string(),
             NEON_YELLOW,
@@ -184,21 +209,16 @@ pub fn draw_hud(game: &Game) {
             },
         ),
     };
-    let m = measure_text(&job.0, None, 22, 1.0);
-    draw_rectangle(
-        (sw - m.width) * 0.5 - 12.0,
-        14.0,
-        m.width + 24.0,
-        32.0,
-        PANEL,
-    );
-    shadow_text(&job.0, (sw - m.width) * 0.5, 37.0, 22.0, job.1);
+    let m = measure_text(&text, None, 22, 1.0);
+    let x = (sw - m.width) * 0.5;
+    draw_rectangle(x - 12.0, 14.0, m.width + 24.0, 32.0, PANEL);
+    shadow_text(&text, x, 37.0, 22.0, color);
     if let Job::Active {
         remaining, total, ..
     } = &game.job
     {
         bar(
-            (sw - m.width) * 0.5 - 12.0,
+            x - 12.0,
             46.0,
             m.width + 24.0,
             6.0,
@@ -206,44 +226,39 @@ pub fn draw_hud(game: &Game) {
             NEON_PINK,
         );
     }
+}
 
-    // Combo.
-    if game.style.combo > 1 {
-        centered(
-            &format!("GREEN WAVE x{}", game.style.combo),
-            90.0,
-            30.0,
-            NEON_GREEN,
-        );
+/// Arrow pinned to the screen edge pointing at an off-screen objective, with distance.
+fn draw_objective_arrow(game: &Game, cam: &Camera2D, screen: Vec2) {
+    const MARGIN: f32 = 40.0;
+    let obj = to_virtual(cam, game.objective());
+    let on_screen = obj.x >= MARGIN
+        && obj.y >= MARGIN
+        && obj.x <= screen.x - MARGIN
+        && obj.y <= screen.y - MARGIN;
+    if on_screen {
+        return;
     }
+    let c = screen * 0.5;
+    let d = (obj - c).normalize_or(Vec2::X);
+    let scale = ((c.x - MARGIN) / d.x.abs().max(1e-3)).min((c.y - MARGIN) / d.y.abs().max(1e-3));
+    let p = c + d * scale;
+    let col = if matches!(game.job, Job::Offer { .. }) {
+        NEON_YELLOW
+    } else {
+        NEON_PINK
+    };
+    let a = d.y.atan2(d.x);
+    let tip = p + d * 16.0;
+    let l = p + vec2((a + 2.5).cos(), (a + 2.5).sin()) * 14.0;
+    let r = p + vec2((a - 2.5).cos(), (a - 2.5).sin()) * 14.0;
+    draw_triangle(tip, l, r, col);
+    let dist = ((game.objective() - game.player_pos()).length() / 10.0) as i32;
+    draw_text(format!("{dist}m"), p.x - 14.0, p.y - 16.0, 18.0, col);
+}
 
-    // Objective arrow at the screen edge.
-    let obj = to_virtual(&cam, game.objective());
-    let margin = 40.0;
-    if obj.x < margin || obj.y < margin || obj.x > sw - margin || obj.y > sh - margin {
-        let c = vec2(sw, sh) * 0.5;
-        let d = (obj - c).normalize_or(Vec2::X);
-        let scale =
-            ((c.x - margin) / d.x.abs().max(1e-3)).min((c.y - margin) / d.y.abs().max(1e-3));
-        let p = c + d * scale;
-        let col = if matches!(game.job, Job::Offer { .. }) {
-            NEON_YELLOW
-        } else {
-            NEON_PINK
-        };
-        let a = d.y.atan2(d.x);
-        let tip = p + d * 16.0;
-        let l = p + vec2((a + 2.5).cos(), (a + 2.5).sin()) * 14.0;
-        let r = p + vec2((a - 2.5).cos(), (a - 2.5).sin()) * 14.0;
-        draw_triangle(tip, l, r, col);
-        let dist = ((game.objective() - game.player_pos()).length() / 10.0) as i32;
-        draw_text(format!("{dist}m"), p.x - 14.0, p.y - 16.0, 18.0, col);
-    }
-
-    draw_abilities(game);
-    draw_minimap(game);
-
-    // Traffic AI status.
+/// Which controller runs the traffic lights (bottom).
+fn draw_ai_status(game: &Game, sh: f32) {
     let ai = if game.lights.policy_loaded() {
         format!(
             "TRAFFIC AI: DRL policy (Burn REINFORCE) controls {} junctions   [Tab] AI vision",
@@ -253,8 +268,10 @@ pub fn draw_hud(game: &Game) {
         "TRAFFIC AI: max-pressure fallback (run `cargo run --release --bin train`)".to_string()
     };
     draw_text(&ai, 214.0, sh - 14.0, 16.0, NEON_CYAN.with_alpha(0.8));
+}
 
-    // Persistent controls hint (top-left, under the health panel); bigger for the first seconds.
+/// Persistent controls hint under the health panel; pulses for the first seconds.
+fn draw_controls_hint(game: &Game) {
     let pulse = if game.time < 10.0 {
         (game.time * 4.0).sin() * 0.25 + 0.75
     } else {
@@ -268,8 +285,11 @@ pub fn draw_hud(game: &Game) {
         20.0,
         NEON_YELLOW.with_alpha(pulse),
     );
+}
 
-    // Arrest progress.
+/// Arrest progress, the event banner and the downed screen.
+fn draw_alerts(game: &Game, screen: Vec2) {
+    let (sw, sh) = (screen.x, screen.y);
     let ap = game.arrest_progress();
     if ap > 0.05 && game.downed.is_none() {
         centered("GETTING CUFFED - MOVE!", sh * 0.5 + 80.0, 26.0, NEON_PINK);
@@ -384,10 +404,10 @@ fn draw_minimap(game: &Game) {
         let p = map(junction_pos(id));
         let ns = signal_color(j.signal(true));
         let ew = signal_color(j.signal(false));
-        let (col, vertical) = if j.signal(true) != Signal::Red {
-            (ns, true)
-        } else {
+        let (col, vertical) = if j.signal(true) == Signal::Red {
             (ew, false)
+        } else {
+            (ns, true)
         };
         if vertical {
             draw_line(p.x, p.y - 4.0, p.x, p.y + 4.0, 2.5, col);

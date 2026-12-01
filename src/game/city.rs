@@ -104,10 +104,8 @@ impl Dir {
     /// Right-hand traffic.
     pub fn lane_lateral(self, road: f32) -> f32 {
         match self {
-            Dir::S => road - LANE,
-            Dir::N => road + LANE,
-            Dir::E => road + LANE,
-            Dir::W => road - LANE,
+            Dir::S | Dir::W => road - LANE,
+            Dir::N | Dir::E => road + LANE,
         }
     }
 
@@ -415,25 +413,6 @@ impl City {
             !self.point_blocked(a.lerp(b, t))
         })
     }
-
-    /// A random point on a sidewalk next to a road (for pickups and job markers).
-    pub fn random_curb(&self, rng: &mut impl Rng) -> Vec2 {
-        let i = rng.random_range(0..N_ROADS);
-        let side = if rng.random_bool(0.5) { 1.0 } else { -1.0 };
-        let along = loop {
-            let a = rng.random_range(120.0..WORLD - 120.0);
-            let (_, r) = nearest_road(a);
-            if (a - r).abs() > ROAD_HALF + 40.0 {
-                break a;
-            }
-        };
-        let lat = road_c(i) + side * (ROAD_HALF + SIDEWALK * 0.5);
-        if rng.random_bool(0.5) {
-            vec2(lat, along)
-        } else {
-            vec2(along, lat)
-        }
-    }
 }
 
 fn split_buildings(rect: Rect, rng: &mut impl Rng, out: &mut Vec<Building>, depth: u32) {
@@ -481,6 +460,25 @@ fn split_buildings(rect: Rect, rng: &mut impl Rng, out: &mut Vec<Building>, dept
         sign: rng.random_bool(0.3),
         sponsor: false,
     });
+}
+
+/// A random point on a sidewalk next to a road (for pickups and job markers).
+pub fn random_curb(rng: &mut impl Rng) -> Vec2 {
+    let i = rng.random_range(0..N_ROADS);
+    let side = if rng.random_bool(0.5) { 1.0 } else { -1.0 };
+    let along = loop {
+        let a = rng.random_range(120.0..WORLD - 120.0);
+        let (_, r) = nearest_road(a);
+        if (a - r).abs() > ROAD_HALF + 40.0 {
+            break a;
+        }
+    };
+    let lat = road_c(i) + side * (ROAD_HALF + SIDEWALK * 0.5);
+    if rng.random_bool(0.5) {
+        vec2(lat, along)
+    } else {
+        vec2(along, lat)
+    }
 }
 
 #[cfg(test)]

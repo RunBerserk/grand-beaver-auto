@@ -87,8 +87,7 @@ fn project(r: Rect, p: Vec2) -> f32 {
     candidates
         .iter()
         .min_by(|a, b| a.1.total_cmp(&b.1))
-        .map(|c| c.0)
-        .unwrap_or(0.0)
+        .map_or(0.0, |c| c.0)
 }
 
 impl Ped {

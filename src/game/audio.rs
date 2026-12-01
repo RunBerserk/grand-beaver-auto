@@ -462,7 +462,7 @@ impl Audio {
                     looped: true,
                     volume: 0.0,
                 },
-            )
+            );
         };
         for e in &engines {
             looped(e);

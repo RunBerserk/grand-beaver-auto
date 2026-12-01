@@ -198,7 +198,7 @@ impl Game {
             .map(|_| Ped::spawn(&self.city, &mut self.rng))
             .collect();
         self.pickups = (0..PICKUPS)
-            .map(|_| Pickup::random(&self.city, &mut self.rng))
+            .map(|_| Pickup::random(&mut self.rng))
             .collect();
     }
 

@@ -5,7 +5,7 @@ use macroquad::prelude::*;
 
 use super::Game;
 use crate::audio::Sfx;
-use crate::city::City;
+use crate::city::random_curb;
 use crate::palette::{ALERT_RED, NEON_GREEN, NEON_YELLOW};
 
 const PICKUP_RADIUS: f32 = 26.0;
@@ -20,9 +20,9 @@ pub struct Pickup {
 }
 
 impl Pickup {
-    pub fn random(city: &City, rng: &mut impl Rng) -> Self {
+    pub fn random(rng: &mut impl Rng) -> Self {
         Self {
-            pos: city.random_curb(rng),
+            pos: random_curb(rng),
             value: rng.random_range(2..8) * 25,
         }
     }
@@ -59,7 +59,7 @@ impl Game {
     /// Random curb point whose distance from `from` lies in `range`.
     fn curb_within(&mut self, from: Vec2, range: std::ops::Range<f32>) -> Vec2 {
         loop {
-            let p = self.city.random_curb(&mut self.rng);
+            let p = random_curb(&mut self.rng);
             if range.contains(&p.distance(from)) {
                 return p;
             }
@@ -87,7 +87,7 @@ impl Game {
             self.fx.text(p, format!("+${value}"), NEON_GREEN);
             self.fx.sparks(&mut self.rng, p, 12);
             self.sound(Sfx::Pickup, p);
-            self.pickups[k] = Pickup::random(&self.city, &mut self.rng);
+            self.pickups[k] = Pickup::random(&mut self.rng);
         }
     }
 
